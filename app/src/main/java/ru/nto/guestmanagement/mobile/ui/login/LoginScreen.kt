@@ -1,20 +1,26 @@
 package ru.nto.guestmanagement.mobile.ui.login
 
+import androidx.compose.foundation.background
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,9 +29,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -55,16 +63,21 @@ fun LoginScreen(container: AppContainer, sessionExpired: Boolean, onLoggedIn: ()
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().imePadding()
-            .verticalScroll(rememberScrollState()).padding(24.dp),
+        modifier = Modifier.fillMaxSize().background(LoginBackground).safeDrawingPadding().imePadding()
+            .verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineMedium)
+        Text(
+            stringResource(R.string.login_title),
+            color = LoginInk,
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.SemiBold,
+        )
         if (sessionExpired) {
             Text(
                 stringResource(R.string.login_session_expired),
                 Modifier.testTag(TestIds.AUTH_SESSION_EXPIRED),
-                color = MaterialTheme.colorScheme.error,
+                color = LoginInk,
             )
         }
         OutlinedTextField(
@@ -77,22 +90,62 @@ fun LoginScreen(container: AppContainer, sessionExpired: Boolean, onLoggedIn: ()
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { submit() }),
             modifier = Modifier.fillMaxWidth().testTag(TestIds.AUTH_CODE),
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = LoginInk,
+                unfocusedTextColor = LoginInk,
+                disabledTextColor = LoginSecondary,
+                errorTextColor = LoginInk,
+                focusedContainerColor = Color.White,
+                unfocusedContainerColor = Color.White,
+                disabledContainerColor = Color.White,
+                errorContainerColor = Color.White,
+                cursorColor = LoginInk,
+                errorCursorColor = LoginInk,
+                focusedBorderColor = LoginInk,
+                unfocusedBorderColor = LoginBorder,
+                disabledBorderColor = LoginBorder,
+                errorBorderColor = LoginInk,
+                focusedLabelColor = LoginInk,
+                unfocusedLabelColor = LoginSecondary,
+                disabledLabelColor = LoginSecondary,
+                errorLabelColor = LoginInk,
+            ),
         )
         model.error?.let {
-            Text(stringResource(it), Modifier.testTag(TestIds.AUTH_ERROR), color = MaterialTheme.colorScheme.error)
+            Text(
+                stringResource(it), Modifier.testTag(TestIds.AUTH_ERROR),
+                color = LoginInk, style = MaterialTheme.typography.bodyMedium,
+            )
         }
         Button(
             onClick = { submit() },
             enabled = model.canSubmit,
-            modifier = Modifier.fillMaxWidth().testTag(TestIds.AUTH_SUBMIT),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(TestIds.AUTH_SUBMIT),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = LoginInk,
+                contentColor = Color.White,
+                disabledContainerColor = LoginBorder,
+                disabledContentColor = LoginSecondary,
+            ),
         ) {
             Text(stringResource(R.string.login_submit))
         }
         if (model.loading) {
-            CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).testTag(TestIds.AUTH_LOADING))
+            CircularProgressIndicator(
+                Modifier.align(Alignment.CenterHorizontally).testTag(TestIds.AUTH_LOADING),
+                color = LoginInk,
+                trackColor = LoginBorder,
+            )
         }
     }
 }
+
+private val LoginBackground = Color(0xFFF7F7F7)
+private val LoginInk = Color(0xFF141414)
+private val LoginSecondary = Color(0xFF5C5C5C)
+private val LoginBorder = Color(0xFFDEDEDE)
 
 private class LoginViewModel(private val container: AppContainer) : ViewModel() {
     private val api = RequestsApi(container.httpClient)

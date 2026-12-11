@@ -1,19 +1,27 @@
 package ru.nto.guestmanagement.mobile.ui.details
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,8 +31,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -60,31 +70,41 @@ fun RequestDetailsScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding()
+        modifier = Modifier.fillMaxSize().background(DetailsBackground).safeDrawingPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack, modifier = Modifier.testTag(TestIds.DETAILS_BACK)) {
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.testTag(TestIds.DETAILS_BACK),
+                colors = ButtonDefaults.textButtonColors(contentColor = DetailsSecondary),
+            ) {
                 Text(stringResource(R.string.action_back))
             }
             Text(
                 stringResource(R.string.details_title),
                 modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                 style = MaterialTheme.typography.headlineSmall,
+                color = DetailsInk,
+                fontWeight = FontWeight.SemiBold,
             )
-            TextButton(onClick = model::refresh, modifier = Modifier.testTag(TestIds.DETAILS_REFRESH)) {
+            TextButton(
+                onClick = model::refresh,
+                modifier = Modifier.testTag(TestIds.DETAILS_REFRESH),
+                colors = ButtonDefaults.textButtonColors(contentColor = DetailsInk),
+            ) {
                 Text(stringResource(R.string.action_refresh))
             }
         }
-        if (state.loading || state.cancelling) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (state.loading || state.cancelling) LinearProgressIndicator(Modifier.fillMaxWidth(), color = DetailsInk, trackColor = DetailsBorder)
         if (state.failed && state.details != null) {
-            Text(stringResource(R.string.offline), Modifier.testTag(TestIds.DETAILS_OFFLINE))
+            Text(stringResource(R.string.offline), Modifier.testTag(TestIds.DETAILS_OFFLINE), color = DetailsSecondary)
         }
         state.cancelError?.let {
             Text(
                 stringResource(it), Modifier.testTag(TestIds.DETAILS_CANCEL_ERROR),
-                color = MaterialTheme.colorScheme.error,
+                color = DetailsInk,
             )
         }
         Column(
@@ -98,16 +118,27 @@ fun RequestDetailsScreen(
                 Text(
                     stringResource(R.string.details_error),
                     Modifier.testTag(TestIds.DETAILS_ERROR),
-                    color = MaterialTheme.colorScheme.error,
+                    color = DetailsInk,
                 )
-                Button(onClick = model::refresh, modifier = Modifier.testTag(TestIds.DETAILS_RETRY)) {
+                Button(
+                    onClick = model::refresh,
+                    modifier = Modifier.testTag(TestIds.DETAILS_RETRY),
+                    shape = DetailsShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = DetailsInk, contentColor = Color.White),
+                ) {
                     Text(stringResource(R.string.action_retry))
                 }
             }
         }
         if (state.details?.status == RequestStatus.PENDING) {
-            Button(
+            OutlinedButton(
                 onClick = model::askCancel,
+                shape = DetailsShape,
+                border = BorderStroke(1.dp, DetailsBorder),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = DetailsInk,
+                    disabledContentColor = DetailsSecondary,
+                ),
                 enabled = !state.cancelling,
                 modifier = Modifier.fillMaxWidth().testTag(TestIds.DETAILS_CANCEL),
             ) {
@@ -119,15 +150,28 @@ fun RequestDetailsScreen(
     if (state.confirming) {
         AlertDialog(
             onDismissRequest = model::dismissCancel,
+            shape = DetailsShape,
+            containerColor = Color.White,
+            titleContentColor = DetailsInk,
+            textContentColor = DetailsSecondary,
+            tonalElevation = 0.dp,
             title = { Text(stringResource(R.string.details_cancel_title)) },
             text = { Text(stringResource(R.string.details_cancel_text)) },
             confirmButton = {
-                TextButton(onClick = model::cancel, modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_CONFIRM)) {
+                TextButton(
+                    onClick = model::cancel,
+                    modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_CONFIRM),
+                    colors = ButtonDefaults.textButtonColors(contentColor = DetailsInk),
+                ) {
                     Text(stringResource(R.string.details_cancel))
                 }
             },
             dismissButton = {
-                TextButton(onClick = model::dismissCancel, modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_DISMISS)) {
+                TextButton(
+                    onClick = model::dismissCancel,
+                    modifier = Modifier.testTag(TestIds.DETAILS_CANCEL_DISMISS),
+                    colors = ButtonDefaults.textButtonColors(contentColor = DetailsSecondary),
+                ) {
                     Text(stringResource(R.string.action_back))
                 }
             },
@@ -137,23 +181,65 @@ fun RequestDetailsScreen(
 
 @Composable
 private fun DetailsContent(details: RequestDetails) {
-    DetailField(R.string.details_label_id, details.id.toString(), TestIds.DETAILS_ID)
-    DetailField(R.string.details_label_name, details.fullName, TestIds.DETAILS_NAME)
-    DetailField(R.string.details_label_phone, details.phone, TestIds.DETAILS_PHONE)
-    details.organization?.takeIf { it.isNotBlank() }?.let {
-        DetailField(R.string.details_label_organization, it, TestIds.DETAILS_ORGANIZATION)
+    DetailsSection {
+        DetailLabel(R.string.details_label_name)
+        Text(
+            details.fullName,
+            Modifier.testTag(TestIds.DETAILS_NAME),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+        HorizontalDivider(color = DetailsBorder)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                DetailField(R.string.details_label_id, details.id.toString(), TestIds.DETAILS_ID)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                DetailLabel(R.string.details_label_status)
+                StatusLabel(details.status, TestIds.DETAILS_STATUS)
+            }
+        }
     }
-    DetailField(R.string.details_label_purpose, details.purpose, TestIds.DETAILS_PURPOSE)
-    DetailField(R.string.details_label_from, formatDateTime(details.validFrom), TestIds.DETAILS_VALID_FROM)
-    DetailField(R.string.details_label_to, formatDateTime(details.validTo), TestIds.DETAILS_VALID_TO)
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        DetailLabel(R.string.details_label_status)
-        StatusLabel(details.status, TestIds.DETAILS_STATUS)
-    }
-    DetailField(R.string.details_label_created, formatDateTime(details.createdAt), TestIds.DETAILS_CREATED_AT)
-    DetailField(R.string.details_label_updated, formatDateTime(details.updatedAt), TestIds.DETAILS_UPDATED_AT)
     if (details.status == RequestStatus.REJECTED) {
-        details.comment?.let { DetailField(R.string.details_label_comment, it, TestIds.DETAILS_COMMENT) }
+        details.comment?.let {
+            DetailsSection { DetailField(R.string.details_label_comment, it, TestIds.DETAILS_COMMENT) }
+        }
+    }
+    DetailsSection {
+        DetailField(R.string.details_label_phone, details.phone, TestIds.DETAILS_PHONE)
+        details.organization?.takeIf { it.isNotBlank() }?.let {
+            DetailField(R.string.details_label_organization, it, TestIds.DETAILS_ORGANIZATION)
+        }
+    }
+    DetailsSection {
+        DetailField(R.string.details_label_purpose, details.purpose, TestIds.DETAILS_PURPOSE)
+    }
+    DetailsSection {
+        DetailField(R.string.details_label_from, formatDateTime(details.validFrom), TestIds.DETAILS_VALID_FROM)
+        HorizontalDivider(color = DetailsBorder)
+        DetailField(R.string.details_label_to, formatDateTime(details.validTo), TestIds.DETAILS_VALID_TO)
+    }
+    DetailsSection {
+        DetailField(R.string.details_label_created, formatDateTime(details.createdAt), TestIds.DETAILS_CREATED_AT)
+        HorizontalDivider(color = DetailsBorder)
+        DetailField(R.string.details_label_updated, formatDateTime(details.updatedAt), TestIds.DETAILS_UPDATED_AT)
+    }
+}
+
+@Composable
+private fun DetailsSection(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = DetailsShape,
+        color = Color.White,
+        contentColor = DetailsInk,
+        border = BorderStroke(1.dp, DetailsBorder),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
     }
 }
 
@@ -169,10 +255,16 @@ private fun DetailField(label: Int, value: String, tag: String) {
 private fun DetailLabel(label: Int) {
     Text(
         stringResource(label),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = DetailsSecondary,
         style = MaterialTheme.typography.labelMedium,
     )
 }
+
+private val DetailsBackground = Color(0xFFF7F7F7)
+private val DetailsInk = Color(0xFF141414)
+private val DetailsSecondary = Color(0xFF5C5C5C)
+private val DetailsBorder = Color(0xFFDEDEDE)
+private val DetailsShape = RoundedCornerShape(14.dp)
 
 private data class DetailsState(
     val details: RequestDetails? = null,
